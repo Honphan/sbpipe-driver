@@ -1,0 +1,23 @@
+#!/bin/sh
+# /init của initramfs dùng cho QEMU: mount hệ thống file, mount thư mục
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev 2>/dev/null
+mount -t debugfs debugfs /sys/kernel/debug
+mount -t tmpfs tmpfs /tmp
+mkdir -p /mnt/sbpipe
+mount -t 9p -o trans=virtio,version=9p2000.L,msize=262144 sbpipe /mnt/sbpipe
+hostname sbpipe-qemu
+echo 1 > /proc/sys/kernel/printk_ratelimit 2>/dev/null
+cd /mnt/sbpipe
+echo "== $(uname -a), $(nproc) CPU"
+if [ -n "${sbrun:-}" ]; then
+	cmd=$(echo "$sbrun" | tr ',' ' ')
+	echo "== chay: $cmd"
+	sh -c "$cmd"
+	echo "== EXIT CODE: $?"
+else
+	setsid cttyhack sh
+fi
+sync
+poweroff -f
