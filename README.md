@@ -1,7 +1,6 @@
-# sbpipe — character device hoạt động như pipe
+# sbpipe — character device
 
-Bài tập lớn cuối học phần **Lập trình điều khiển thiết bị** (HK I 2026–2027).
-`sbpipe` được phát triển từ driver `simplebuf` thành một character device kiểu
+Character Driver `sbpipe` được phát triển từ driver `simplebuf` thành một character device kiểu
 pipe: nhiều tiến trình cùng đọc/ghi đồng thời mà không byte nào bị mất, bị đọc
 hai lần hoặc bị trộn lẫn.
 
@@ -9,13 +8,13 @@ hai lần hoặc bị trộn lẫn.
 
 ```
 sbpipe/
-├── Makefile                 build driver (3 biến thể) + chương trình test vào build/
-├── run_tests.sh             MỘT script chạy toàn bộ test, mã thoát 0 = tất cả đạt
-├── driver/                  kernel module sbpipe.ko (nhiều file)
-│   ├── Kbuild               danh sách object; SBPIPE_MOD / SBPIPE_BUG chọn biến thể
+├── Makefile                 build driver + chương trình test vào build/
+├── run_tests.sh             Một script chạy toàn bộ test
+├── driver/                  kernel module sbpipe.ko
+│   ├── Kbuild               danh sách object
 │   ├── sbpipe.h             struct sbpipe_dev, hằng số, khai báo dùng chung
-│   ├── ringbuf.h, ringbuf.c ring buffer byte dùng lại được (không khoá, copy user <-> kernel)
-│   ├── sbpipe_sync.h        lock + trình tự ngủ/đánh thức (nơi duy nhất cài lỗi cố ý)
+│   ├── ringbuf.h, ringbuf.c ring buffer byte dùng lại được 
+│   ├── sbpipe_sync.h        lock + trình tự ngủ/đánh thức 
 │   ├── sbpipe_fops.c        open/release/read/write/poll - hành vi của pipe
 │   ├── sbpipe_dev.c         vòng đời một thiết bị: buffer, lock, wait queue, cdev, /dev node
 │   └── sbpipe_main.c        tham số capacity, vùng số thiết bị, class, init/exit
@@ -23,16 +22,16 @@ sbpipe/
 │   ├── lib/                 thư viện test dùng chung
 │   │   ├── testlib.h/.c     CHECK/INFO, thời gian, mở/xả thiết bị, trạng thái luồng
 │   │   └── blockop.h/.c     chạy lời gọi chặn trong luồng riêng, kiểm tra "đang ngủ"
-│   ├── sbtest/              test chức năng T01..T15 (build/sbtest)
-│   │   ├── main.c           bảng test case + dòng lệnh
+│   ├── sbtest/              test chức năng 
+│   │   ├── main.c           bảng test case 
 │   │   ├── tests.h          khai báo các test
-│   │   ├── t_readwrite.c    T01 T03 T04 T07   (R1 R3 R4 R7)
-│   │   ├── t_blocking.c     T02 T05 T06       (R2 R5 R6)
-│   │   ├── t_errors.c       T08 T09           (R8 R9)
-│   │   ├── t_poll.c         T10               (R10)
-│   │   ├── t_device.c       T12 T13 T14       (S2 S3 S4)
-│   │   └── t_locking.c      T15               (C2)
-│   └── stress/              stress test tự kiểm chứng (build/stress)
+│   │   ├── t_readwrite.c    T01 T03 T04 T07  
+│   │   ├── t_blocking.c     T02 T05 T06       
+│   │   ├── t_errors.c       T08 T09           
+│   │   ├── t_poll.c         T10               
+│   │   ├── t_device.c       T12 T13 T14       
+│   │   └── t_locking.c      T15             
+│   └── stress/              stress test tự kiểm chứng
 │       ├── record.h/.c      bản ghi 64 byte: magic, writer, seq, payload, FNV-1a
 │       ├── seqmap.h/.c      đánh dấu (writer, seq) đã nhận, dùng chung giữa tiến trình
 │       ├── workers.c        writer / reader
@@ -42,14 +41,14 @@ sbpipe/
 │   ├── lib/common.sh        log, dấu mốc dmesg, mẫu lỗi kernel
 │   ├── lib/module.sh        nạp/gỡ module
 │   ├── lib/runner.sh        run_case / run_fn / quét dmesg / bảng tổng kết
-│   ├── cases.sh             test viết bằng shell: E00, T11, T13, ST3
-│   └── experiments/         thí nghiệm thu hẹp lỗi (nolock-narrow.sh)
-├── qemu/                    initramfs, chạy QEMU (ARM64 virt / x86-64), cấu hình kernel debug
-└── logs/                    log test + dmesg (tạo khi chạy test, không đưa vào git)
+│   ├── cases.sh             test viết bằng shell
+│   └── experiments/         thí nghiệm lỗi 
+├── qemu/                    initramfs, chạy QEMU , cấu hình kernel debug
+└── logs/                    log test + dmesg
 ```
 
 Ba module được build từ **cùng một mã nguồn** trong `driver/`, chỉ khác giá trị
-`SBPIPE_BUG` (chỉ `sbpipe_sync.h` phụ thuộc giá trị này):
+`SBPIPE_BUG` :
 
 | Module | `SBPIPE_BUG` | Ý nghĩa |
 |---|---|---|
@@ -57,9 +56,6 @@ Ba module được build từ **cùng một mã nguồn** trong `driver/`, chỉ
 | `build/sbpipe_nolock.ko` | 1 | lỗi cố ý: bỏ lock |
 | `build/sbpipe_sleeplock.ko` | 2 | lỗi cố ý: ngủ khi giữ lock mà phía đánh thức cần |
 
-`driver/ringbuf.{h,c}` không phụ thuộc phần còn lại của driver nên có thể dùng
-lại trong driver khác (người gọi tự khoá). `tests/lib/` và `tests/stress/record.*`,
-`seqmap.*` cũng tách độc lập để dùng lại cho chương trình test khác.
 
 ## 1. Biên dịch trên máy ảo Ubuntu (x86-64)
 
@@ -71,7 +67,7 @@ make module W=1 # kiểm tra thêm cảnh báo mức W=1
 make clean      # xoá build/
 ```
 
-Máy ảo phải có **ít nhất 2 CPU** (khuyến nghị 4): test `E00` sẽ không đạt nếu chỉ có 1 CPU.
+Máy ảo phải có **ít nhất 2 CPU**: test `E00` sẽ không đạt nếu chỉ có 1 CPU.
 
 ## 2. Nạp và dùng thử module
 
@@ -87,23 +83,21 @@ sudo rmmod sbpipe
 ## 3. Chạy bộ test
 
 ```bash
-sudo ./run_tests.sh                   # toàn bộ, stress ST1 60 giây; mã thoát 0 = tất cả đạt
+sudo ./run_tests.sh                   # chạy toàn bộ test
 sudo ./run_tests.sh -s 120            # stress dài hơn
 sudo ./run_tests.sh -o "T01 T08 ST1"  # chỉ chạy một số test
 ./build/sbtest list                   # liệt kê test case chức năng
 ```
 
-Log được ghi vào `logs/test-<module>-<thời gian>.log` và dmesg của lần chạy vào
-`logs/dmesg-<module>-<thời gian>.log`. Mỗi test chạy với module vừa nạp lại,
-có giới hạn thời gian (treo = không đạt) và dmesg giữa hai dấu mốc
-`sbpipe-test: BEGIN/END <id>` được quét tìm `Oops|BUG|WARNING|lockdep|hung task|...`.
-
+Log được ghi vào `logs/test-<module>-<time>.log` và dmesg của lần chạy vào
+`logs/dmesg-<module>-<time>.log`. Mỗi test chạy với module vừa nạp lại,
+có giới hạn thời gian.
 ### Chứng minh bộ test phát hiện lỗi thật
 
 ```bash
 make buggy
-sudo ./run_tests.sh -k build/sbpipe_nolock.ko      # bỏ lock -> T06, ST1..ST3 không đạt (T05 tuỳ lần chạy)
-sudo ./run_tests.sh -k build/sbpipe_sleeplock.ko   # ngủ khi giữ lock -> T02, T05, T15, ... treo
+sudo ./run_tests.sh -k build/sbpipe_nolock.ko      # bỏ lock 
+sudo ./run_tests.sh -k build/sbpipe_sleeplock.ko   # ngủ khi giữ lock -> treo
 ```
 
 Cả hai lệnh trên **phải** trả về mã thoát khác 0.
@@ -121,13 +115,12 @@ make olddefconfig && make -j$(nproc) Image modules
 cd ../sbpipe
 make KDIR=../linux ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- module buggy
 make -B tests CC=aarch64-linux-gnu-gcc TEST_LDFLAGS="-pthread -static"
-# busybox tĩnh cho arm64 (gói busybox-static_*_arm64.deb trên ports.ubuntu.com)
+# busybox tĩnh cho arm64
 qemu/mkinitramfs.sh /path/to/busybox-arm64 initramfs-arm64.cpio.gz
 qemu/run-qemu.sh arm64 ../linux/arch/arm64/boot/Image initramfs-arm64.cpio.gz ./run_tests.sh
 ```
 
-`qemu/run-qemu.sh` chia sẻ thư mục dự án vào máy ảo qua 9p (`/mnt/sbpipe`) nên log
-được ghi thẳng vào `logs/` của repo. Kernel debug bật `PROVE_LOCKING` (lockdep),
+`qemu/run-qemu.sh` chia sẻ thư mục dự án vào máy ảo qua 9p (`/mnt/sbpipe`). Kernel debug bật `PROVE_LOCKING`,
 `DEBUG_ATOMIC_SLEEP`, `DEBUG_MUTEXES`, `DETECT_HUNG_TASK`, `DEBUG_KMEMLEAK`,
 `DEBUG_LIST`.
 
@@ -158,8 +151,7 @@ qemu/run-qemu.sh arm64 ../linux/arch/arm64/boot/Image initramfs-arm64.cpio.gz ./
 
 ## 6. Thêm test mới
 
-- **Test chức năng (C):** viết hàm `void tNN(void)` trong file `tests/sbtest/t_*.c` phù hợp
-  (dùng `CHECK()`, `op_start()`/`op_is_sleeping()` của `tests/lib`), khai báo trong
+- **Test chức năng:** viết hàm `void tNN(void)` trong file `tests/sbtest/t_*.c` phù hợp, khai báo trong
   `tests/sbtest/tests.h`, thêm một dòng vào bảng `tests[]` trong `tests/sbtest/main.c`,
   rồi thêm một dòng `run_case` vào phần **KẾ HOẠCH TEST** của `run_tests.sh`.
 - **Test bằng shell:** viết hàm trong `scripts/cases.sh` và thêm một dòng `run_fn`.
