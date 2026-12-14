@@ -1,0 +1,13 @@
+build/
+*.o
+*.ko
+*.mod
+*.mod.c
+*.cmd
+.*.cmd
+.module-common.o
+Module.symvers
+modules.order
+initramfs-*.cpio.gz
+logs/
+report/
