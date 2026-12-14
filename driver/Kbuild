@@ -1,0 +1,12 @@
+# Kbuild cho driver sbpipe.
+#
+# Cùng một mã nguồn được build thành 3 module (xem Makefile gốc):
+#   sbpipe.ko            SBPIPE_BUG=0  driver đúng
+#   sbpipe_nolock.ko     SBPIPE_BUG=1  lỗi cố ý: bỏ lock
+#   sbpipe_sleeplock.ko  SBPIPE_BUG=2  lỗi cố ý: ngủ khi giữ lock
+SBPIPE_MOD ?= sbpipe
+SBPIPE_BUG ?= 0
+
+obj-m := $(SBPIPE_MOD).o
+$(SBPIPE_MOD)-y := sbpipe_main.o sbpipe_dev.o sbpipe_fops.o ringbuf.o
+ccflags-y += -DSBPIPE_BUG=$(SBPIPE_BUG)
