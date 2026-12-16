@@ -1,6 +1,5 @@
 #!/bin/sh
-# Chạy kernel trong QEMU, chia sẻ thư mục dự án qua 9p, thực thi lệnh rồi tắt.
-#   ./run-qemu.sh <arm64|x86_64> <kernel-image> <initramfs> [lệnh...]
+# Chạy kernel trong QEMU
 ARCH=$1; KERNEL=$2; INITRD=$3; shift 3
 PROJ=$(cd "$(dirname "$0")/.." && pwd)
 CPUS=${CPUS:-4}

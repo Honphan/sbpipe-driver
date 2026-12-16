@@ -9,14 +9,14 @@ unload_all() {
 	for m in $SBPIPE_ALL_MODS; do
 		is_loaded $m || continue
 		rmmod $m 2>/dev/null && continue
-		# còn tiến trình test sót lại (ví dụ bị treo trên driver lỗi): dọn rồi thử lại
+		# còn tiến trình test sót lại: dọn rồi thử lại
 		killall -KILL stress sbtest 2>/dev/null
 		sleep 1
 		rmmod $m 2>/dev/null || log "    canh bao: khong go duoc $m"
 	done
 }
 
-# load [tham số module...]: nạp lại module và chờ /dev/sbpipe0,1 xuất hiện
+# nạp lại module và chờ /dev/sbpipe0,1 xuất hiện
 load() {
 	unload_all
 	if ! insmod "$KO" "$@" >>"$LOG" 2>&1; then

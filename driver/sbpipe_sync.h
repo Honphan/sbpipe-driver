@@ -10,7 +10,7 @@
 
 #include "sbpipe.h"
 
-/* ---- Lock --- */
+/* Lock */
 #if SBPIPE_BUG == 1	/* LỖI CỐ Ý: bỏ lock hoàn toàn */
 static inline int sbpipe_lock_interruptible(struct sbpipe_dev *dev) { return 0; }
 static inline void sbpipe_lock(struct sbpipe_dev *dev) { }

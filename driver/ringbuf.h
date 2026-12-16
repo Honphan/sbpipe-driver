@@ -17,8 +17,8 @@
 #include <linux/minmax.h>
 
 struct ringbuf {
-	char *data;		/* vùng nhớ size byte, cố định sau ringbuf_init() */
-	size_t size;		/* dung lượng, hằng số sau ringbuf_init() */
+	char *data;		/* vùng nhớ size byte */
+	size_t size;		/* dung lượng */
 	size_t head;		/* chỉ số byte cũ nhất */
 	size_t count;		/* số byte đang lưu */
 };

@@ -1,4 +1,3 @@
-#!/bin/sh
 # Thí nghiệm thu hẹp lỗi của build/sbpipe_nolock.ko: chạy stress với các tổ
 # hợp số writer/reader khác nhau để xác định cặp thao tác nào gây lỗi.
 cd "$(dirname "$0")/../.."
